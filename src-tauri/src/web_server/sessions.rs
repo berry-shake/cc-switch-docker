@@ -115,13 +115,14 @@ pub(super) async fn dispatch(ctx: &ServerContext, cmd: &str, args: Value) -> Inv
         }
         "search_session_content" => {
             let a: SearchArgs = parse(args)?;
+            // 上游改成失败时返回 Err（索引打不开 / 查询出错），不再假装「没有命中」
             to_value(
                 run_blocking(move || {
-                    Ok(session_manager::search::search(
+                    session_manager::search::search(
                         &a.query,
                         a.provider_ids,
                         a.limit.unwrap_or(session_manager::search::DEFAULT_LIMIT),
-                    ))
+                    )
                 })
                 .await?,
             )
