@@ -29,6 +29,8 @@ const EVENT_SESSION_INDEX_STATUS: &str = "session-index-status";
 /// 走 JSON 返回值的会话命令（流式正文和图片在 `api::invoke` 里单独处理）。
 const JSON_COMMANDS: &[&str] = &[
     "list_sessions",
+    // 只做取消标记，没有返回值；桌面版前端会在输入变化时调用
+    "cancel_session_content_search",
     "get_session_messages",
     "get_session_block_content",
     "search_session_content",
@@ -77,6 +79,15 @@ struct SearchArgs {
     provider_ids: Option<Vec<String>>,
     #[serde(default)]
     limit: Option<usize>,
+    /// 桌面版用它取消被新查询取代的旧查询；Web 端只有一个请求，可选
+    #[serde(default)]
+    request_id: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CancelSearchArgs {
+    request_id: String,
 }
 
 /// 会话解析都是文件 IO + CPU，放到阻塞线程池。
@@ -115,13 +126,19 @@ pub(super) async fn dispatch(ctx: &ServerContext, cmd: &str, args: Value) -> Inv
         }
         "search_session_content" => {
             let a: SearchArgs = parse(args)?;
-            // 上游改成失败时返回 Err（索引打不开 / 查询出错），不再假装「没有命中」
+            // 上游改成失败时返回 Err（索引打不开 / 查询出错），不再假装「没有命中」；
+            // 第四个参数是取消标记，Web 端每个请求独立，用随机 ID 即可
             to_value(
                 run_blocking(move || {
+                    let request = session_manager::search::begin_search(
+                        a.request_id
+                            .unwrap_or_else(|| uuid::Uuid::new_v4().to_string()),
+                    );
                     session_manager::search::search(
                         &a.query,
                         a.provider_ids,
                         a.limit.unwrap_or(session_manager::search::DEFAULT_LIMIT),
+                        request,
                     )
                 })
                 .await?,
@@ -138,6 +155,11 @@ pub(super) async fn dispatch(ctx: &ServerContext, cmd: &str, args: Value) -> Inv
                     });
                 }
             }))
+        }
+        "cancel_session_content_search" => {
+            let a: CancelSearchArgs = parse(args)?;
+            session_manager::search::cancel_search(&a.request_id);
+            Ok(Value::Null)
         }
         "clear_session_index" => {
             run_blocking(session_manager::search::clear).await?;
