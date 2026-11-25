@@ -356,7 +356,7 @@ export const SessionReaderHeader = memo(function SessionReaderHeader({
         )}
         {!IS_WEB_BUILD &&
           !deletable &&
-          ["mcode", "dsh", "copilot", "workbuddy"].includes(
+          ["mcode", "dsh", "copilot", "workbuddy", "codebuddy"].includes(
             session.providerId,
           ) && (
             <p className="px-2.5 pb-1.5 text-caption text-fg-2">
