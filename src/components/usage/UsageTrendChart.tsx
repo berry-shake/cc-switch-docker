@@ -24,6 +24,7 @@ import { resolveUsageRange } from "@/lib/usageRange";
 import type { UsageRangeSelection } from "@/types/usage";
 import { useMoneyFormat } from "@/hooks/useMoneyFormat";
 import { useSettingsQuery } from "@/lib/query";
+import { cn } from "@/lib/utils";
 import { USAGE_METRICS, type UsageMetric } from "./rememberedChoice";
 
 interface UsageTrendChartProps {
@@ -344,14 +345,6 @@ export function formatUsageTrendTokenTickLabel(
 const AXIS_TICK = { fill: "var(--text-3)", fontSize: 11 };
 
 /**
- * 悬停卡片只跟着鼠标左右走，上下固定在图上方的标题栏里（图表左上角往上 42px）：
- * 4 个指标一起列出来，压在图上会盖住旁边的柱子和横轴刻度，伸出概览面板（overflow-hidden）的部分还会被裁掉。
- * 卡片两行高 46px（行高 18 × 2 + 上下内边距 8 + 边框 2），标题栏 52px（pt-5 + h2 28px + mt-1），
- * 卡片底边离画柱子的区域（图表上边距 6px）还有 2px。
- */
-const TOOLTIP_POSITION = { y: -42 };
-
-/**
  * 量容器宽度给图表用，不用 Recharts 的 ResponsiveContainer / responsive：它们在 ResizeObserver 回调里排一次异步渲染，
  * 侧栏开合时图表会按旧宽度多画一帧，右边缘先错位再跳回来。ResizeObserver 回调在绘制前执行，
  * 这里用 flushSync 当场按新宽度重画，屏幕上第一帧就是对的。
@@ -415,8 +408,7 @@ export function UsageTrendChart({
     [trends, isHourly, dateLocale, startDate, endDate],
   );
 
-  // 单指标：图只画指标条选中的那一个，单 Y 轴，标题跟着走；
-  // tooltip 把这一格的 4 个指标横排列出来，不用切指标就能对照着看，选中的那个带色块、加粗。
+  // 单指标：图只画指标条选中的那一个，单 Y 轴，标题跟着走。
   const metricLabels: Record<UsageMetric, string> = {
     cost: t("usage.trend.cost"),
     requests: t("usage.trend.requestsLegend"),
@@ -455,33 +447,42 @@ export function UsageTrendChart({
           point.cost == null ? null : point.cost * rate
       : metric;
 
+  // 悬停卡片总是列出成本和请求数，不用切指标就能对照着看；图画的是别的指标时再加上那一项。
+  // 按指标条的顺序排，图正在画的那个带色块、加粗。4 项全列卡片比图还高，会盖住柱子、被概览面板裁掉。
+  const tooltipMetrics = USAGE_METRICS.filter(
+    (which) => which === metric || which === "cost" || which === "requests",
+  );
+
   const renderTooltip = ({ active, payload }: any) => {
     if (!active || !payload || payload.length === 0) return null;
     const point = payload[0]?.payload as UsageTrendChartPoint | undefined;
     if (!point) return null;
     return (
-      <div className="whitespace-nowrap rounded-[8px] border border-border bg-surface px-3 py-1 text-caption text-fg-1 shadow-v7-md">
-        <p className="m-0 font-semibold">{point.tooltipLabel || point.label}</p>
-        <div className="flex items-center gap-3 tabular-nums">
-          {USAGE_METRICS.map((which) => {
+      <div className="rounded-[8px] border border-border bg-surface px-3 py-2 text-caption text-fg-1 shadow-v7-md">
+        <p className="mb-1 font-semibold">
+          {point.tooltipLabel || point.label}
+        </p>
+        <div className="flex flex-col gap-0.5 tabular-nums">
+          {tooltipMetrics.map((which) => {
             const selected = which === metric;
             return (
-              <span key={which} className="flex items-center gap-1">
-                {selected && (
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 shrink-0 rounded-[2px] bg-chart-usage"
-                  />
-                )}
+              <div key={which} className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "h-2 w-2 shrink-0 rounded-[2px]",
+                    selected && "bg-chart-usage",
+                  )}
+                />
                 <span
                   className={selected ? "font-medium text-fg-1" : "text-fg-2"}
                 >
                   {metricLabels[which]}
                 </span>
-                <span className={selected ? "font-medium" : undefined}>
+                <span className={cn("ms-auto ps-3", selected && "font-medium")}>
                   {formatMetric(which, point[which])}
                 </span>
-              </span>
+              </div>
             );
           })}
         </div>
@@ -544,7 +545,6 @@ export function UsageTrendChart({
             />
             <Tooltip
               content={renderTooltip}
-              position={TOOLTIP_POSITION}
               cursor={
                 chartType === "bar"
                   ? { fill: "var(--bg-subtle)" }
