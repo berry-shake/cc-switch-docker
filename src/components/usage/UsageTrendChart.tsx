@@ -24,7 +24,8 @@ import { resolveUsageRange } from "@/lib/usageRange";
 import type { UsageRangeSelection } from "@/types/usage";
 import { useMoneyFormat } from "@/hooks/useMoneyFormat";
 import { useSettingsQuery } from "@/lib/query";
-import type { UsageMetric } from "./rememberedChoice";
+import { cn } from "@/lib/utils";
+import { USAGE_METRICS, type UsageMetric } from "./rememberedChoice";
 
 interface UsageTrendChartProps {
   range: UsageRangeSelection;
@@ -407,17 +408,19 @@ export function UsageTrendChart({
     [trends, isHourly, dateLocale, startDate, endDate],
   );
 
-  // 单指标：图只画指标条选中的那一个，单 Y 轴，标题和 tooltip 跟着走。
-  const metricLabel = {
+  // 单指标：图只画指标条选中的那一个，单 Y 轴，标题跟着走；
+  // tooltip 把这一格的 4 个指标都列出来，不用切指标就能对照着看，选中的那个带色块、加粗。
+  const metricLabels: Record<UsageMetric, string> = {
     cost: t("usage.trend.cost"),
     requests: t("usage.trend.requestsLegend"),
     tokens: t("usage.trend.tokens"),
     hitRate: t("usage.cacheHitRate"),
-  }[metric];
+  };
+  const metricLabel = metricLabels[metric];
 
-  const formatMetric = (value: unknown) => {
-    if (metric === "cost") return money(value, 4);
-    if (metric === "hitRate") {
+  const formatMetric = (which: UsageMetric, value: unknown) => {
+    if (which === "cost") return money(value, 4);
+    if (which === "hitRate") {
       const rate = parseFiniteNumber(value);
       return rate == null ? "—" : formatHitRatePercent(rate);
     }
@@ -448,19 +451,35 @@ export function UsageTrendChart({
   const renderTooltip = ({ active, payload }: any) => {
     if (!active || !payload || payload.length === 0) return null;
     const point = payload[0]?.payload as UsageTrendChartPoint | undefined;
-    const heading = point?.tooltipLabel ?? point?.label ?? "";
+    if (!point) return null;
     return (
       <div className="rounded-[8px] border border-border bg-surface px-3 py-2 text-caption text-fg-1 shadow-v7-md">
-        <p className="mb-1 font-semibold">{heading}</p>
-        <div className="flex items-center gap-2 tabular-nums">
-          <span
-            aria-hidden="true"
-            className="h-2 w-2 rounded-[2px] bg-chart-usage"
-          />
-          <span className="text-fg-2">{metricLabel}</span>
-          <span className="ms-auto ps-3">
-            {formatMetric(point ? point[metric] : payload[0]?.value)}
-          </span>
+        <p className="mb-1 font-semibold">
+          {point.tooltipLabel || point.label}
+        </p>
+        <div className="flex flex-col gap-0.5 tabular-nums">
+          {USAGE_METRICS.map((which) => {
+            const selected = which === metric;
+            return (
+              <div key={which} className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "h-2 w-2 shrink-0 rounded-[2px]",
+                    selected && "bg-chart-usage",
+                  )}
+                />
+                <span
+                  className={selected ? "font-medium text-fg-1" : "text-fg-2"}
+                >
+                  {metricLabels[which]}
+                </span>
+                <span className={cn("ms-auto ps-3", selected && "font-medium")}>
+                  {formatMetric(which, point[which])}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
     );
