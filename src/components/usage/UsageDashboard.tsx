@@ -56,6 +56,7 @@ import { useUsageAutoRefresh } from "@/hooks/useUsageAutoRefresh";
 import { usageApi } from "@/lib/api/usage";
 import { getUsageRangePresetLabel, resolveUsageRange } from "@/lib/usageRange";
 import { cn } from "@/lib/utils";
+import { IS_WEB_BUILD } from "@/lib/webBuild";
 import { UsageHero } from "./UsageHero";
 import { CodexCycleCapacitySection } from "./CodexCycleCapacitySection";
 import { UsageTrendChart } from "./UsageTrendChart";
@@ -975,10 +976,13 @@ export function UsageDashboard({
       className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto scroll-stable px-6 pb-6 pt-1"
     >
       {overviewPanel}
-      <CodexCycleCapacitySection
-        enabled={appType === "codex"}
-        refreshIntervalMs={refreshIntervalMs}
-      />
+      {/* Web 版不查 Codex 官方额度（服务端不该拿本机的 Codex 登录去请求 OpenAI） */}
+      {!IS_WEB_BUILD && (
+        <CodexCycleCapacitySection
+          enabled={appType === "codex"}
+          refreshIntervalMs={refreshIntervalMs}
+        />
+      )}
       {detailPanel}
     </div>
   );

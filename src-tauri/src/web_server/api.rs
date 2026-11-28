@@ -420,20 +420,11 @@ async fn dispatch(ctx: &ServerContext, cmd: &str, args: Value) -> InvokeResult {
             Ok(Value::Null)
         }
 
-        // ── 汇率 / 外部额度 ──────────────────────────────────────────
+        // ── 汇率 ─────────────────────────────────────────────────────
+        // Codex 官方额度（周期等效容量）不开放：要拿本机的 Codex 登录去请求 OpenAI
         "fetch_exchange_rates" => {
             to_value(crate::services::exchange_rates::fetch_usd_rates().await?)
         }
-        "get_codex_quota_snapshot" => to_value(
-            crate::services::codex_official_usage::query_codex_quota_snapshot()
-                .await
-                .map_err(InvokeError::Failed)?,
-        ),
-        "get_codex_official_usage_snapshot" => to_value(
-            crate::services::codex_official_usage::query_codex_official_usage_snapshot()
-                .await
-                .map_err(InvokeError::Failed)?,
-        ),
 
         // ── 设置（只读全部；只允许写 Web 各页自己的几项）────────────────
         "get_settings" => to_value(crate::settings::get_settings_for_frontend()),
