@@ -28,7 +28,7 @@ services:
       - cc-switch-data:/root/.cc-switch
       # Claude Code
       - ${HOME}/.claude:/root/.claude:ro
-      # Codex（~/.codex/auth.json 存在时，用量页还能显示 Codex 官方额度）
+      # Codex
       - ${HOME}/.codex:/root/.codex:ro
       # 按需取消注释：
       # - ${HOME}/.gemini:/root/.gemini:ro                                 # Gemini CLI
@@ -36,6 +36,7 @@ services:
       # - ${HOME}/.grok:/root/.grok:ro                                     # Grok Build
       # - ${HOME}/.omp:/root/.omp:ro                                       # Oh My Pi
       # - ${HOME}/.kimi:/root/.kimi:ro                                     # Kimi Code
+      # - ${HOME}/.zcode:/root/.zcode:ro                                   # ZCode（读 ~/.zcode/cli/db/db.sqlite）
       # - /home/alice/.claude:/sources/alice/.claude:ro                    # 其他用户的 Claude（配合 CC_SWITCH_CLAUDE_EXTRA_DIRS）
 
 volumes:
