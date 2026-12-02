@@ -37,6 +37,8 @@ services:
       # - ${HOME}/.omp:/root/.omp:ro                                       # Oh My Pi
       # - ${HOME}/.kimi:/root/.kimi:ro                                     # Kimi Code
       # - ${HOME}/.zcode:/root/.zcode:ro                                   # ZCode（读 ~/.zcode/cli/db/db.sqlite）
+      # - ${HOME}/.codebuddy:/root/.codebuddy:ro                           # CodeBuddy Code CLI
+      # - ${HOME}/.local/share/CodeBuddyExtension:/root/.local/share/CodeBuddyExtension:ro  # CodeBuddy IDE 插件（macOS 宿主机的源目录是 ~/Library/Application Support/CodeBuddyExtension）
       # - /home/alice/.claude:/sources/alice/.claude:ro                    # 其他用户的 Claude（配合 CC_SWITCH_CLAUDE_EXTRA_DIRS）
 
 volumes:
