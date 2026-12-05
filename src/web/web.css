@@ -1,0 +1,10 @@
+/*
+ * Web 面板覆盖：上游 index.css 按桌面应用惯例给 body 设了 user-select: none（#8761），
+ * 在浏览器里会导致表格数字、模型名、会话内容都选不中、复制不了。网页保留浏览器默认的文字选择。
+ * 右键菜单的禁用（disableContextMenu）只在桌面入口调用，Web 不受影响。
+ */
+body {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: auto;
+}
