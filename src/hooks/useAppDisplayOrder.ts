@@ -10,6 +10,7 @@ import { APP_IDS } from "@/config/appSpecs";
 import { qoderEdition, qoderToolId } from "@/config/qoder";
 import { workbuddyEdition } from "@/config/workbuddy";
 import { writeLocalCache } from "@/lib/localCache";
+import { IS_WEB_BUILD } from "@/lib/webBuild";
 import type { Settings } from "@/types";
 import {
   ensureInstallReportsLoaded,
@@ -180,7 +181,8 @@ export function useAppDisplayOrder(
   language?: string,
   options?: { workbuddyStatusEnabled?: boolean },
 ): AppDisplayOrderResult {
-  const inTauri = typeof isTauri === "function" && isTauri();
+  // Web 面板（用量页筛选）没有本机安装状态可查，对应命令服务端也没有：不探测，按 appOrder 排
+  const inTauri = !IS_WEB_BUILD && typeof isTauri === "function" && isTauri();
   const { installReports, toolVersionsCache } = useToolInstallState();
 
   useEffect(() => {
