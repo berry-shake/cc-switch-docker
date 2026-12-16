@@ -32,6 +32,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /src
 COPY src-tauri ./src-tauri
 COPY rust-toolchain.toml ./
+# commands/misc.rs 用 include_str! 读前端的安装命令表（上游 4.0.56 起），只拷这一个文件，免得前端改动让这层缓存失效
+COPY src/config/appInstallers.json ./src/config/appInstallers.json
 # tauri::generate_context! 在编译期要求 frontendDist（../dist）存在；服务端不用桌面版界面，放个占位页
 RUN mkdir -p dist && echo '<!doctype html><title>CC Switch</title>' > dist/index.html
 WORKDIR /src/src-tauri
