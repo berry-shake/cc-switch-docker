@@ -203,6 +203,7 @@ function resolveAppInstalledStatus(
     workbuddyInstalled: boolean | null;
     zcodeInstalled: boolean | null;
     agyDesktopInstalled: boolean | null;
+    dshDesktopInstalled: boolean | null;
   },
 ): boolean | null {
   if (app === "claude-desktop") return ctx.desktopInstalled;
@@ -227,6 +228,11 @@ function resolveAppInstalledStatus(
     if (cliInstalled === true) return true;
     if (ctx.agyDesktopInstalled === null || cliInstalled === null) return null;
     return ctx.agyDesktopInstalled;
+  }
+  if (tool === "dsh") {
+    if (cliInstalled === true) return true;
+    if (ctx.dshDesktopInstalled === null || cliInstalled === null) return null;
+    return ctx.dshDesktopInstalled;
   }
   return cliInstalled;
 }
@@ -313,8 +319,15 @@ export function useAppDisplayOrder(
               installed: false,
               version: null,
               installPath: null,
-              dataDirExists: false,
             }),
+      staleTime: 30_000,
+      enabled: inTauri,
+    });
+
+  const { data: dshDesktopStatus, isPending: isDshDesktopStatusPending } =
+    useQuery({
+      queryKey: ["dsh-desktop-status"],
+      queryFn: () => settingsApi.getDshDesktopStatus(),
       staleTime: 30_000,
       enabled: inTauri,
     });
@@ -354,6 +367,12 @@ export function useAppDisplayOrder(
       : !inTauri || isAgyDesktopStatusPending
         ? null
         : false;
+  const dshDesktopInstalled =
+    dshDesktopStatus !== undefined
+      ? Boolean(dshDesktopStatus.installed)
+      : !inTauri || isDshDesktopStatusPending
+        ? null
+        : false;
 
   const liveMap = useMemo(() => {
     const map: Partial<Record<AppId, boolean | null>> = {};
@@ -367,6 +386,7 @@ export function useAppDisplayOrder(
         workbuddyInstalled,
         zcodeInstalled,
         agyDesktopInstalled,
+        dshDesktopInstalled,
       });
     }
     return map;
@@ -374,6 +394,7 @@ export function useAppDisplayOrder(
     agyDesktopInstalled,
     baseOrder,
     desktopInstalled,
+    dshDesktopInstalled,
     installReports,
     overviews,
     qoderTool,
