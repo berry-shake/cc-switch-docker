@@ -25,7 +25,9 @@ use super::ServerContext;
 use crate::app_config::AppType;
 use crate::database::Database;
 use crate::error::AppError;
-use crate::services::model_pricing::{ModelPricingInfo, ModelsDevSyncConfig};
+use crate::services::model_pricing::{
+    ModelCatalogSource, ModelPricingInfo, ModelsDevSyncConfig, ModelsDevSyncResult,
+};
 use crate::services::usage_stats::LogFilters;
 
 pub(super) enum InvokeError {
@@ -186,11 +188,6 @@ struct UpdatePricingArgs {
 }
 
 #[derive(Deserialize)]
-struct PricingBatchArgs {
-    entries: Vec<ModelPricingInfo>,
-}
-
-#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct ModelIdArgs {
     model_id: String,
@@ -201,11 +198,13 @@ struct ModelsDevConfigArgs {
     config: ModelsDevSyncConfig,
 }
 
-#[derive(Deserialize, Default)]
-#[serde(rename_all = "camelCase", default)]
+// 上游 4.0.57 起：同步结果连同价格条目一起提交，校验数据源后在同一把锁里写入（取代 update_model_pricing_batch）
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct ModelsDevResultArgs {
-    synced_at: Option<i64>,
-    error: Option<String>,
+    expected_source: ModelCatalogSource,
+    force: bool,
+    result: ModelsDevSyncResult,
 }
 
 #[derive(Deserialize)]
@@ -357,13 +356,6 @@ async fn dispatch(ctx: &ServerContext, cmd: &str, args: Value) -> InvokeResult {
             })
             .await
         }
-        "update_model_pricing_batch" => {
-            let a: PricingBatchArgs = parse(args)?;
-            blocking(ctx, move |db| {
-                crate::services::model_pricing::update_model_pricing_batch(db, a.entries)
-            })
-            .await
-        }
         "delete_model_pricing" => {
             let a: ModelIdArgs = parse(args)?;
             blocking(ctx, move |db| {
@@ -390,14 +382,20 @@ async fn dispatch(ctx: &ServerContext, cmd: &str, args: Value) -> InvokeResult {
             blocking(ctx, move |db| {
                 crate::services::model_pricing::record_models_dev_sync_result(
                     db,
-                    a.synced_at,
-                    a.error,
+                    a.expected_source,
+                    a.force,
+                    a.result,
                 )
             })
             .await
         }
         "fetch_models_dev" => to_value(
             crate::services::model_pricing::fetch_models_dev()
+                .await
+                .map_err(InvokeError::Failed)?,
+        ),
+        "fetch_modelinfo_dev" => to_value(
+            crate::services::model_pricing::fetch_modelinfo_dev()
                 .await
                 .map_err(InvokeError::Failed)?,
         ),
