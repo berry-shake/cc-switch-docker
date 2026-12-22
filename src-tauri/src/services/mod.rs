@@ -14,6 +14,7 @@ pub mod codex_session_compression;
 pub mod codex_usage_analytics;
 pub mod coding_plan;
 pub mod config;
+pub mod desktop_app;
 pub mod dsh_account;
 pub mod env_checker;
 pub mod env_manager;

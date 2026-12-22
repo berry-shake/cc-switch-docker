@@ -631,7 +631,7 @@ async fn query_minimax(api_key: &str, is_cn: bool) -> Result<SubscriptionQuota, 
 // ── ZenMux ──────────────────────────────────────────────────
 
 async fn query_zenmux(base_url: &str, api_key: &str) -> Result<SubscriptionQuota, String> {
-    let client = crate::proxy::http_client::get();
+    let client = crate::proxy::http_client::get_for_url(base_url);
 
     let request = client
         .get(base_url)
@@ -3707,7 +3707,6 @@ mod tests {
 
     #[tokio::test]
     async fn transient_connection_refused_returns_err() {
-        ensure_no_proxy_for_loopback();
         // 绑定后立刻释放端口 → 连接被拒（send 失败）
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
         let port = listener.local_addr().expect("local addr").port();
@@ -3720,7 +3719,6 @@ mod tests {
 
     #[tokio::test]
     async fn transient_connection_closed_before_response_returns_err() {
-        ensure_no_proxy_for_loopback();
         let (base_url, handle) = spawn_once_server(None);
 
         let result = query_zenmux(&base_url, "k").await;
@@ -3731,7 +3729,6 @@ mod tests {
 
     #[tokio::test]
     async fn transient_truncated_body_returns_err() {
-        ensure_no_proxy_for_loopback();
         // 声明 content-length: 100 但只写一小段就断开 → 读体中断。
         // 锁定 bytes() 先于解析：这类失败必须走 Err（瞬时），不能因 reqwest 把
         // 读体错误包成 decode 而被误判成确定性的 "Failed to parse response"。
@@ -3748,7 +3745,6 @@ mod tests {
 
     #[tokio::test]
     async fn deterministic_http_401_stays_ok_with_auth_error() {
-        ensure_no_proxy_for_loopback();
         let (base_url, handle) = spawn_once_server(Some(http_response("401 Unauthorized", "{}")));
 
         let quota = query_zenmux(&base_url, "k")
@@ -3763,7 +3759,6 @@ mod tests {
 
     #[tokio::test]
     async fn deterministic_http_429_stays_ok_with_status_in_error() {
-        ensure_no_proxy_for_loopback();
         let (base_url, handle) =
             spawn_once_server(Some(http_response("429 Too Many Requests", "slow down")));
 
@@ -3780,7 +3775,6 @@ mod tests {
 
     #[tokio::test]
     async fn deterministic_invalid_json_body_stays_ok_with_parse_error() {
-        ensure_no_proxy_for_loopback();
         // 完整读到响应体但不是 JSON → is_decode → 确定性解析失败
         let (base_url, handle) = spawn_once_server(Some(http_response("200 OK", "not-json")));
 
