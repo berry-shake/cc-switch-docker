@@ -223,9 +223,10 @@ export interface UsageRangeSelection {
  * only ever show a partial number and mislead users into reading it as the
  * Desktop's full usage. The backend collapses `claude-desktop → claude` in
  * every dashboard query (see `folded_app_type_sql`).
- * `opencode`, `pi` and `omp` have no proxy handler; their usage reaches this
- * dashboard through session importers. `openclaw` / `hermes` appear only as
- * managed apps elsewhere.
+ * `opencode`, `pi`, `mcode`, `kimi`, `dsh`, `omp`, `copilot`, `workbuddy`,
+ * `codebuddy`, `zcode` and `qoder` have no proxy handler; their usage reaches
+ * this dashboard through session importers. `openclaw` / `hermes` appear only
+ * as managed apps elsewhere.
  */
 export type AppType =
   | "claude"
@@ -267,16 +268,9 @@ export const KNOWN_APP_TYPES: ReadonlyArray<AppType> = [
 ];
 
 /**
- * Apps whose proxy/session importers report `inputTokens` the way Anthropic does:
- *
- * 1. `inputTokens` already includes the cached portion (must subtract
- *    `cacheReadTokens` to get fresh-input semantics — see
- *    [getFreshInputTokens]).
- * 2. The protocol does not report cache _creation_ separately, only cache
- *    _reads_. So `cacheCreationTokens` is always 0 for these app types and
- *    the UI should label it as N/A rather than 0.
- *
- * Mirror of the Rust `CACHE_INCLUSIVE_APP_TYPES` whitelist.
+ * These apps can include cache reads in input totals. TOTAL rows also
+ * include cache writes. Use inputTokenSemantics to calculate fresh input
+ * and distinguish missing cache-write counts from an explicit zero.
  */
 export const CACHE_INCLUSIVE_APP_TYPES: ReadonlySet<string> = new Set([
   "codex",
@@ -294,10 +288,9 @@ export function omitsCacheWrites(appType: string): boolean {
   return NO_CACHE_WRITE_APP_TYPES.has(appType);
 }
 
-// Codex can report cache writes on TOTAL-semantics rows but not on legacy/proxy
-// rows, so an app-level aggregate stays partial. Pi and Oh My Pi sessions can mix
-// Anthropic and OpenAI APIs, but the dashboard aggregates only by app type, so
-// their cache-write coverage is partial too.
+// Codex mixes rows with explicit cache writes and legacy rows with no write count.
+// Pi, Oh My Pi, MiniMax Code, Kimi, WorkBuddy and CodeBuddy can mix APIs with
+// different reporting, so app-level aggregates have partial coverage too.
 const PARTIAL_CACHE_WRITE_APP_TYPES: ReadonlySet<string> = new Set([
   "codex",
   "pi",
